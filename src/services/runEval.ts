@@ -7,16 +7,12 @@
 
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { AnalysisSchema } from "../schemas/analysis.schema";
 import { EvalSuiteSchema } from "../schemas/eval.schema";
 import type { AnalysisMode } from "../types/analysis";
 import type { EvalCase, EvalCaseResult, EvalRunResult } from "../types/eval";
 import { analyzeAsset } from "./analyzeAsset";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 function checkRule(caseItem: EvalCase, output: Awaited<ReturnType<typeof analyzeAsset>>, rule: string): string | null {
   switch (rule) {
