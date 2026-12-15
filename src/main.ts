@@ -5,13 +5,21 @@ import { config } from './config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const allowedOrigins = (process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173')
+  const configuredOrigins = (process.env.FRONTEND_ORIGIN ?? '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const allowedOrigins = new Set([
+    'https://candleoracle.netlify.app',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:4173',
+    'http://127.0.0.1:4173',
+    ...configuredOrigins,
+  ]);
 
   app.enableCors({
-    origin: allowedOrigins,
+    origin: [...allowedOrigins],
     credentials: true,
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-Admin-Key'],
