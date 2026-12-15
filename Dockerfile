@@ -1,8 +1,8 @@
 FROM node:20-alpine AS build
 WORKDIR /app
-COPY apps/api/package.json apps/api/package-lock.json ./
+COPY package.json package-lock.json ./
 RUN npm ci
-COPY apps/api/ ./
+COPY . ./
 RUN npm run build
 
 FROM node:20-alpine AS runtime

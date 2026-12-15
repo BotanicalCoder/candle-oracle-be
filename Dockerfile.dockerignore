@@ -1,6 +1,6 @@
 .git
 node_modules
-apps/api/node_modules
-apps/api/dist
-apps/web
-packages
+dist
+.env*
+/data
+/reports
