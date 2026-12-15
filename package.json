@@ -1,0 +1,41 @@
+{
+  "name": "@candle-oracle/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "nest build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "node dist/main.js",
+    "migrate:db": "tsx scripts/migrate-db.ts",
+    "calibration:resolve": "tsx scripts/resolve-analysis-outcomes.ts",
+    "weights:recalculate": "tsx scripts/recalculate-method-weights.ts",
+    "backtest:walk-forward": "tsx scripts/run-walk-forward-backtest.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^10.4.15",
+    "@nestjs/core": "^10.4.15",
+    "@nestjs/platform-express": "^10.4.15",
+    "@nestjs/schematics": "^10.2.3",
+    "dotenv": "^16.4.5",
+    "openai": "^4.104.0",
+    "pg": "^8.16.3",
+    "pg-hstore": "^2.3.4",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "sequelize": "^6.37.8",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.4.9",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.1",
+    "typescript": "^5.7.2",
+    "tsx": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "npm@11.17.0"
+}

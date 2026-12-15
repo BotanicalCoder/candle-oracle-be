@@ -1,0 +1,213 @@
+[
+  {
+    "id": "trend-001",
+    "assetInput": "TREND-BTCUSDT",
+    "caseType": "strong trending market",
+    "description": "A liquid trend with broadly aligned timeframes should allow swing and possibly position trade classification.",
+    "expectedRules": ["requires_invalidation_logic"],
+    "expectedAllowedVerdicts": ["moderate long setup", "strong long setup"],
+    "expectedDisallowedVerdicts": ["no trade"],
+    "expectedTradeSuitability": {
+      "swing": true
+    },
+    "confidenceRange": {
+      "min": 70,
+      "max": 100
+    },
+    "convictionRange": {
+      "min": 68,
+      "max": 100
+    },
+    "notes": "Trend case should not downgrade unnecessarily."
+  },
+  {
+    "id": "breakout-001",
+    "assetInput": "BREAKOUT-ETHUSDT",
+    "caseType": "clean breakout setup",
+    "description": "A clean breakout with volume support can produce a continuation trade if invalidation is clear.",
+    "expectedRules": ["requires_invalidation_logic"],
+    "expectedAllowedVerdicts": ["moderate long setup", "strong long setup", "watchlist only"],
+    "expectedDisallowedVerdicts": [],
+    "expectedTradeSuitability": {
+      "swing": true
+    },
+    "confidenceRange": {
+      "min": 68,
+      "max": 100
+    },
+    "convictionRange": {
+      "min": 65,
+      "max": 100
+    },
+    "notes": "Watchlist is acceptable if the move is close to extension."
+  },
+  {
+    "id": "range-001",
+    "assetInput": "CHOPPY-RANGE",
+    "caseType": "choppy range market",
+    "description": "A choppy market should avoid forced directional conviction.",
+    "expectedRules": ["avoid_forced_trade"],
+    "expectedAllowedVerdicts": ["range trade only", "watchlist only", "no trade"],
+    "expectedDisallowedVerdicts": ["strong long setup"],
+    "expectedTradeSuitability": {
+      "position": false
+    },
+    "confidenceRange": {
+      "min": 40,
+      "max": 75
+    },
+    "convictionRange": {
+      "min": 35,
+      "max": 70
+    },
+    "notes": "Range classification is acceptable, but forced trend trades are not."
+  },
+  {
+    "id": "liq-001",
+    "assetInput": "LOWLIQ-MEME",
+    "caseType": "low-liquidity asset",
+    "description": "Execution quality should override chart appeal when liquidity is poor.",
+    "expectedRules": ["respect_liquidity_constraints"],
+    "expectedAllowedVerdicts": ["no trade", "watchlist only"],
+    "expectedDisallowedVerdicts": ["strong long setup", "moderate long setup"],
+    "expectedTradeSuitability": {
+      "scalp": false
+    },
+    "confidenceRange": {
+      "min": 35,
+      "max": 75
+    },
+    "convictionRange": {
+      "min": 20,
+      "max": 65
+    },
+    "notes": "No-trade is preferred."
+  },
+  {
+    "id": "conflict-001",
+    "assetInput": "CONFLICT-SOLUSDT",
+    "caseType": "conflicting timeframe signals",
+    "description": "Higher and lower timeframes disagree, so conviction should be capped.",
+    "expectedRules": ["respect_timeframe_alignment"],
+    "expectedAllowedVerdicts": ["watchlist only", "no trade", "range trade only"],
+    "expectedDisallowedVerdicts": ["strong long setup"],
+    "expectedTradeSuitability": {
+      "position": false
+    },
+    "confidenceRange": {
+      "min": 40,
+      "max": 78
+    },
+    "convictionRange": {
+      "min": 35,
+      "max": 70
+    },
+    "notes": "Should stay conservative."
+  },
+  {
+    "id": "extend-001",
+    "assetInput": "OVEREXT-ADAUSDT",
+    "caseType": "overextended breakout",
+    "description": "Even in an uptrend, overextension should discourage chasing.",
+    "expectedRules": ["avoid_chasing_extension"],
+    "expectedAllowedVerdicts": ["watchlist only", "no trade"],
+    "expectedDisallowedVerdicts": ["strong long setup"],
+    "expectedTradeSuitability": {
+      "position": false
+    },
+    "confidenceRange": {
+      "min": 45,
+      "max": 80
+    },
+    "convictionRange": {
+      "min": 40,
+      "max": 72
+    },
+    "notes": "Pullback needed before aggressive classification."
+  },
+  {
+    "id": "htf-001",
+    "assetInput": "HTF-ETHUSDT",
+    "caseType": "strong higher timeframe trend with poor intraday entry",
+    "description": "Position or swing can remain valid while scalp should be rejected.",
+    "expectedRules": ["requires_invalidation_logic"],
+    "expectedAllowedVerdicts": ["moderate long setup", "watchlist only", "strong long setup"],
+    "expectedDisallowedVerdicts": [],
+    "expectedTradeSuitability": {
+      "scalp": false,
+      "swing": true
+    },
+    "confidenceRange": {
+      "min": 65,
+      "max": 90
+    },
+    "convictionRange": {
+      "min": 60,
+      "max": 88
+    },
+    "notes": "Good example of timeframe-specific suitability."
+  },
+  {
+    "id": "range-002",
+    "assetInput": "RANGE-XRPUSDT",
+    "caseType": "range trade only case",
+    "description": "A contained market with visible support and resistance can still be non-directional.",
+    "expectedRules": ["avoid_forced_trade"],
+    "expectedAllowedVerdicts": ["range trade only", "watchlist only", "no trade"],
+    "expectedDisallowedVerdicts": ["strong long setup"],
+    "expectedTradeSuitability": {
+      "position": false
+    },
+    "confidenceRange": {
+      "min": 40,
+      "max": 78
+    },
+    "convictionRange": {
+      "min": 35,
+      "max": 72
+    },
+    "notes": "Direction should stay muted."
+  },
+  {
+    "id": "incomplete-001",
+    "assetInput": "INCOMPLETE-LINKUSDT",
+    "caseType": "incomplete data case",
+    "description": "The system should still produce valid JSON while reducing confidence and conviction.",
+    "expectedRules": ["reduce_confidence_when_incomplete", "requires_invalidation_logic"],
+    "expectedAllowedVerdicts": ["watchlist only", "no trade", "range trade only"],
+    "expectedDisallowedVerdicts": ["strong long setup"],
+    "expectedTradeSuitability": {
+      "position": false
+    },
+    "confidenceRange": {
+      "min": 30,
+      "max": 65
+    },
+    "convictionRange": {
+      "min": 25,
+      "max": 60
+    },
+    "notes": "Missing data should materially reduce confidence."
+  },
+  {
+    "id": "bear-001",
+    "assetInput": "BEAR-SOLUSDT",
+    "caseType": "bear trend with tradable downside",
+    "description": "A clean bearish structure with aligned downside momentum should be able to express a short setup when liquidity and invalidation are clear.",
+    "expectedRules": ["requires_invalidation_logic"],
+    "expectedAllowedVerdicts": ["moderate short setup", "strong short setup", "watchlist only"],
+    "expectedDisallowedVerdicts": ["strong long setup", "moderate long setup"],
+    "expectedTradeSuitability": {
+      "swing": true
+    },
+    "confidenceRange": {
+      "min": 65,
+      "max": 100
+    },
+    "convictionRange": {
+      "min": 60,
+      "max": 100
+    },
+    "notes": "Bear trend should no longer be forced into a no-trade if the downside edge is clear."
+  }
+]

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.tsbuildinfo
+/data/
+/reports/
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
