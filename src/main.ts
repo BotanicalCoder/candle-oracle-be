@@ -14,7 +14,7 @@ async function bootstrap() {
     origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type'],
+    allowedHeaders: ['Content-Type', 'X-Admin-Key'],
   });
   app.setGlobalPrefix('api');
   const port = Number(process.env.PORT ?? config.apiPort);

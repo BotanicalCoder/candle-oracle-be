@@ -3,15 +3,18 @@ import {
   Controller,
   Get,
   Headers,
+  Param,
   Post,
   Query,
   Req,
   Res,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { timingSafeEqual } from 'node:crypto';
 import { config, featureFlags } from './config';
 import { analyzePair } from './server/analysisApi';
-import { authenticateUser, findAuthenticatedUserById, registerUser } from './services/auth';
+import { authenticateUser, changeAuthenticatedUserPassword, createAdminUserAccess, findAuthenticatedUserById } from './services/auth';
+import { listUserAccess, setUserAccessEnabled } from './data-access/userStore';
 import { createSessionToken, parseSessionToken } from './services/authSecurity';
 import { buildCalibrationReport } from './services/calibrationTracking';
 import { researchCoin, findPreReleaseCoins } from './services/coinResearch';
@@ -43,6 +46,13 @@ const EMPTY_CALIBRATION_REPORT = {
 
 @Controller()
 export class ApiController {
+  private isAdminAuthorized(adminKey: string | undefined): boolean {
+    const configuredKey = process.env.ADMIN_API_KEY?.trim();
+    const supplied = Buffer.from(adminKey ?? '');
+    const expected = Buffer.from(configuredKey ?? '');
+    return Boolean(configuredKey && supplied.length === expected.length && timingSafeEqual(supplied, expected));
+  }
+
   private json(res: Response, body: unknown, status = 200) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(status).json(body);
@@ -91,14 +101,52 @@ export class ApiController {
     catch (error) { return this.fail(res, error, 'Login failed.'); }
   }
 
-  @Post('auth/register') async register(@Body() body: Record<string, unknown>, @Res() res: Response) {
-    try { const user = await registerUser(body); this.setSession(res, user); return this.ok(res, { user }); }
-    catch (error) { return this.fail(res, error, 'Registration failed.'); }
+  @Post('auth/register') register(@Res() res: Response) {
+    return this.json(res, { ok: false, error: 'Accounts are created by a project admin.' }, 403);
+  }
+
+  @Post('admin/access') async createAccess(@Headers('x-admin-key') adminKey: string | undefined, @Body() body: Record<string, unknown>, @Res() res: Response) {
+    if (!this.isAdminAuthorized(adminKey)) {
+      return this.json(res, { ok: false, error: 'Admin authorization required.' }, 401);
+    }
+
+    try {
+      const user = await createAdminUserAccess(body);
+      return this.json(res, { ok: true, data: user }, 201);
+    } catch (error) {
+      return this.fail(res, error, 'Unable to create project access.');
+    }
+  }
+
+  @Get('admin/access') async getAccess(@Headers('x-admin-key') adminKey: string | undefined, @Res() res: Response) {
+    if (!this.isAdminAuthorized(adminKey)) return this.json(res, { ok: false, error: 'Admin authorization required.' }, 401);
+    try { return this.ok(res, await listUserAccess()); }
+    catch (error) { return this.fail(res, error, 'Unable to list project access.', 500); }
+  }
+
+  @Post('admin/access/:id/status') async setAccessStatus(@Headers('x-admin-key') adminKey: string | undefined, @Param('id') id: string, @Body() body: Record<string, unknown>, @Res() res: Response) {
+    if (!this.isAdminAuthorized(adminKey)) return this.json(res, { ok: false, error: 'Admin authorization required.' }, 401);
+    const userId = Number(id);
+    if (!Number.isSafeInteger(userId) || userId <= 0 || typeof body.enabled !== 'boolean') {
+      return this.json(res, { ok: false, error: 'A valid account ID and enabled status are required.' }, 400);
+    }
+    try {
+      const updated = await setUserAccessEnabled(userId, body.enabled);
+      if (!updated) return this.json(res, { ok: false, error: 'Account not found.' }, 404);
+      return this.ok(res, { id: userId, accessEnabled: body.enabled });
+    } catch (error) { return this.fail(res, error, 'Unable to update project access.', 500); }
   }
 
   @Post('auth/logout') logout(@Res() res: Response) {
     res.clearCookie(COOKIE, { httpOnly: true, sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', secure: process.env.NODE_ENV === 'production', path: '/' });
     return this.json(res, { ok: true });
+  }
+
+  @Post('auth/password') changePassword(@Req() req: Request, @Res() res: Response, @Body() body: Record<string, unknown>) {
+    return this.withUser(req, res, async (user) => {
+      await changeAuthenticatedUserPassword(user.id, body);
+      return { changed: true };
+    }, 'Unable to change password.');
   }
 
   @Post('market-analysis') analysis(@Req() req: Request, @Res() res: Response, @Body() body: AnalyzeRequest) {

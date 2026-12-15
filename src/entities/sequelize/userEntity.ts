@@ -15,4 +15,5 @@ export class UserModel extends Model<
   declare username: string;
   declare email: string;
   declare passwordHash: string;
+  declare accessEnabled: CreationOptional<boolean>;
 }

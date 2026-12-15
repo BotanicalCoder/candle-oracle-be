@@ -60,6 +60,12 @@ async function ensureStoreReady(): Promise<void> {
           allowNull: false,
           field: "password_hash",
         },
+        accessEnabled: {
+          type: DataTypes.BOOLEAN,
+          allowNull: false,
+          defaultValue: true,
+          field: "access_enabled",
+        },
       },
       {
         sequelize: getDatabase(),
@@ -78,7 +84,16 @@ async function ensureStoreReady(): Promise<void> {
   }
 
   if (!syncPromise) {
-    syncPromise = UserModel.sync().then(() => undefined);
+    syncPromise = UserModel.sync().then(async () => {
+      const columns = await getDatabase().getQueryInterface().describeTable("users");
+      if (!columns.access_enabled) {
+        await getDatabase().getQueryInterface().addColumn("users", "access_enabled", {
+          type: DataTypes.BOOLEAN,
+          allowNull: false,
+          defaultValue: true,
+        });
+      }
+    });
   }
 
   await syncPromise;
@@ -102,7 +117,7 @@ export async function createUserRecord(input: CreateUserInput): Promise<Authenti
   return toAuthenticatedUser(created);
 }
 
-export async function findUserRecordById(userId: number): Promise<(AuthenticatedUser & { passwordHash: string }) | null> {
+export async function findUserRecordById(userId: number): Promise<(AuthenticatedUser & { passwordHash: string; accessEnabled: boolean }) | null> {
   await ensureStoreReady();
   const record = await UserModel.findByPk(userId);
 
@@ -113,10 +128,11 @@ export async function findUserRecordById(userId: number): Promise<(Authenticated
   return {
     ...toAuthenticatedUser(record),
     passwordHash: record.passwordHash,
+    accessEnabled: record.accessEnabled,
   };
 }
 
-export async function findUserRecordByEmail(email: string): Promise<(AuthenticatedUser & { passwordHash: string }) | null> {
+export async function findUserRecordByEmail(email: string): Promise<(AuthenticatedUser & { passwordHash: string; accessEnabled: boolean }) | null> {
   await ensureStoreReady();
   const record = await UserModel.findOne({
     where: {
@@ -131,7 +147,26 @@ export async function findUserRecordByEmail(email: string): Promise<(Authenticat
   return {
     ...toAuthenticatedUser(record),
     passwordHash: record.passwordHash,
+    accessEnabled: record.accessEnabled,
   };
+}
+
+export async function listUserAccess(): Promise<Array<AuthenticatedUser & { accessEnabled: boolean }>> {
+  await ensureStoreReady();
+  const records = await UserModel.findAll({ order: [["createdAt", "DESC"]] });
+  return records.map((record) => ({ ...toAuthenticatedUser(record), accessEnabled: record.accessEnabled }));
+}
+
+export async function setUserAccessEnabled(userId: number, enabled: boolean): Promise<boolean> {
+  await ensureStoreReady();
+  const [updated] = await UserModel.update({ accessEnabled: enabled, updatedAt: new Date() }, { where: { id: userId } });
+  return updated > 0;
+}
+
+export async function setUserPasswordHash(userId: number, passwordHash: string): Promise<boolean> {
+  await ensureStoreReady();
+  const [updated] = await UserModel.update({ passwordHash, updatedAt: new Date() }, { where: { id: userId } });
+  return updated > 0;
 }
 
 export async function findExistingUserByUsernameOrEmail(input: {
