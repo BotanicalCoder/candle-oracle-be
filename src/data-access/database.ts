@@ -18,6 +18,23 @@ function buildDialectOptions(): Record<string, unknown> | undefined {
   };
 }
 
+function getConnectionString(): string {
+  if (!config.databaseSsl) {
+    return config.databaseUrl;
+  }
+
+  // pg-connection-string can use sslmode from the URL to replace the explicit
+  // `ssl` object below. Keep SSL enabled through dialectOptions so the intended
+  // certificate policy is applied consistently for hosted Postgres providers.
+  try {
+    const connectionUrl = new URL(config.databaseUrl);
+    connectionUrl.searchParams.delete("sslmode");
+    return connectionUrl.toString();
+  } catch {
+    return config.databaseUrl;
+  }
+}
+
 export function getDatabase(): Sequelize {
   if (!config.databaseUrl) {
     throw new Error(
@@ -27,7 +44,7 @@ export function getDatabase(): Sequelize {
 
   if (!sequelize) {
     const dialectOptions = buildDialectOptions();
-    sequelize = new Sequelize(config.databaseUrl, {
+    sequelize = new Sequelize(getConnectionString(), {
       dialect: "postgres",
       logging: config.databaseLogging ? console.log : false,
       ...(dialectOptions ? { dialectOptions } : {})
